@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>字数统计</title>
+</head>
+<body>
+  <h1>字数统计</h1>
+  <textarea id="text" rows="10" cols="60" placeholder="把文字粘贴到这里"></textarea>
+  <p><button id="count">统计</button></p>
+  <ul id="result"></ul>
+  <footer id="backend"></footer>
+  <script>
+    const result = document.getElementById("result");
+    const LABELS = {
+      chars: "总字符数",
+      chars_no_space: "不含空白的字符数",
+      chinese: "汉字",
+      english_words: "英文单词",
+      lines: "行数",
+    };
+
+    document.getElementById("count").addEventListener("click", async () => {
+      try {
+        const r = await fetch("/api/stats", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: document.getElementById("text").value }),
+        });
+        if (!r.ok) {
+          result.innerHTML = "<li>文字太长，最多 10 万字</li>";
+          return;
+        }
+        const d = await r.json();
+        result.innerHTML = Object.entries(LABELS).map(([key, label]) => `<li>${label}：${d[key]}</li>`).join("");
+      } catch {
+        result.innerHTML = "<li>连不上后端</li>";
+      }
+    });
+
+    fetch("/api/info")
+      .then((r) => r.json())
+      .then((d) => { document.getElementById("backend").textContent = `后端：${d.env} 环境，pod ${d.pod}`; })
+      .catch(() => { document.getElementById("backend").textContent = "连不上后端"; });
+  </script>
+</body>
+</html>
